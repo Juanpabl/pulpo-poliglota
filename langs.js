@@ -17,19 +17,19 @@ const build = (tips, sounds, units) => THEMES.map(([t, goal, art, names], i) => 
 
 const ARANES = build([
   ['El aranés es la variedad del occitano gascón que se habla en el Valle de Arán.', 'La «o» sin tilde suena u: tot se dice «tut». Con tilde, ò es una o abierta.', 'En gascón, la f latina se volvió h: hilh (hijo), hemna (mujer), hormatge (queso).'],
-  ['Adiu sirve para saludar y para despedirse de alguien de confianza.', 'Òc es «sí». De esa palabra viene el nombre de Occitania.', 'Se vos platz es la forma de respeto de «por favor».'],
+  ['Òla es «hola». Adiu es «adiós», y también se usa para saludar a alguien de confianza.', 'Òc es «sí». De esa palabra viene el nombre de Occitania.', 'Se vos platz es la forma de respeto de «por favor».'],
   ['Ser: sò, ès, ei. También vale para «estar»: eth peish ei bon.', 'Para negar, non delante del verbo: non sò de Vielha.', 'Era es el artículo «la» y también el pronombre «ella».'],
   ['Los artículos son eth (el), era (la), es (los, las). Delante de vocal, er: er òme.', 'Querer: voi, vòs, vò, volem.', 'Entà significa «para».'],
   ['Tener se dice auer: è, as, a, auem.', 'El posesivo lleva artículo: eth mèn pair, era mia mair.', 'Este y esta: aguest, aguesta.'],
   ['Dus es la forma masculina; en femenino, dues: dues cerveses.', 'La edad se dice como en castellano: è vint ans.', 'Es sòs, en plural, es «el dinero».'],
   ['A on pregunta «dónde» y d’a on, «de dónde».', 'Ara es la contracción de a + era: ara dreta, «a la derecha».', 'Aciu es «aquí» y aquiu, «ahí» o «allí».'],
 ], [['Letras y parejas', `lh=ll=hilh=hijo | nh=ñ=montanha=montaña | sh=sh inglesa=peish=pescado | ç=s=plaça=plaza | ò=o abierta=òme=hombre | o=u=tot=todo | tz=ts=dètz=diez | è=e abierta=cafè=café`]], [
- [[`adiu=hola | bon dia=buenos días | bona tarde=buenas tardes | bona net=buenas noches | òc=sí | non=no`,
-   `Bon dia, Maria!=¡Buenos días, Maria! | Adiu, Joan!=¡Hola, Joan!/¡Adiós, Joan! | Bona tarde, Anna!=¡Buenas tardes, Anna! | Non, bona net.=No, buenas noches.`],
+ [[`òla=hola | adiu=adiós | bon dia=buenos días | bona tarde=buenas tardes | bona net=buenas noches | òc=sí | non=no`,
+   `Bon dia, Maria!=¡Buenos días, Maria! | Òla, Joan!/Adiu, Joan!=¡Hola, Joan! | Bona tarde, Anna!=¡Buenas tardes, Anna! | Non, bona net.=No, buenas noches.`],
   [`gràcies/mercés=gracias | se vos platz=por favor | perdon=perdón | d'acòrd=vale | a reveire=hasta la vista | de arren=de nada`,
    `Òc, se vos platz.=Sí, por favor. | Non, gràcies.=No, gracias. | D'acòrd, gràcies.=Vale, gracias. | Perdon, Joan.=Perdón, Joan.`],
   [`com vas?=¿cómo estás? | ben=bien | fòrça ben=muy bien | e tu?=¿y tú? | mau=mal | e=y`,
-   `Adiu, com vas?=Hola, ¿cómo estás? | Vau ben, gràcies.=Estoy bien, gracias. | Fòrça ben, e tu?=Muy bien, ¿y tú? | Com vas, Maria?=¿Cómo estás, Maria?`]],
+   `Òla, com vas?/Adiu, com vas?=Hola, ¿cómo estás? | Vau ben, gràcies.=Estoy bien, gracias. | Fòrça ben, e tu?=Muy bien, ¿y tú? | Com vas, Maria?=¿Cómo estás, Maria?`]],
  [[`jo=yo | tu=tú | sò=soy | ès=eres | ei=es | d'a on=de dónde`,
    `Sò d'Espanha.=Soy de España. | D'a on ès?=¿De dónde eres? | Ès de Vielha?=¿Eres de Vielha? | Era ei de Les.=Ella es de Les. | Non sò de Bossòst.=No soy de Bossòst.`],
   [`me digui=me llamo | te dides=te llamas | eth nòm=el nombre | eth mèn=mi (masculino) | era mia=mi (femenino) | qui=quién`,
@@ -256,8 +256,8 @@ const VALENCIANO = build([
 /* hola: saludo del selector · voz: idiomas del navegador que sirven · teclas: letras especiales */
 const LANGS = {
   el: { n:'Griego', full:'Griego moderno', hola:'Γεια', voz:['el'], units:COURSE, forms:FORMS, greek:1 },
-  oc: { n:'Aranés', full:'Aranés', hola:'Adiu', voz:['oc'], units:ARANES, teclas:'à è é ò ó í ú ç ü',
-    forms:`bon=buen|dia=día|bona=buena|tarde=tarde|net=noche|platz=place|shinhau=poco|tot=todo|dret=recto|dreta=derecha|ara=a la|me=me|plaça=plaza|vau=voy; estoy|vas=vas; estás|adiu=hola, adiós|com=cómo|era=la; ella|eth=el|er=el, la (ante vocal)|ua=una|un=un, uno|mia=mi|mèn=mi|vòs=quieres|volem=queremos|entà=para|qué=qué|beues=bebes|as=tienes|auem=tenemos|frairs=hermanos|hilhs=hijos|aguest=este|aguesta=esta|viu=vive|petita=pequeña|dubèrta=abierta|hèn=hacen, son|cerveses=cervezas|cafès=cafés|ans=años|guairi=cuántos|guaire=cuánto|còste=cuesta|açò=esto|vè=ve|vira=gira|nauta=alta|long=largo|dides=llamas, dices|digui=llamo, digo|fòrça=muy` },
+  oc: { n:'Aranés', full:'Aranés', hola:'Òla', voz:['oc'], units:ARANES, teclas:'à è é ò ó í ú ç ü',
+    forms:`bon=buen|dia=día|bona=buena|tarde=tarde|net=noche|platz=place|shinhau=poco|tot=todo|dret=recto|dreta=derecha|ara=a la|me=me|plaça=plaza|vau=voy; estoy|vas=vas; estás|òla=hola|adiu=adiós, hola|com=cómo|era=la; ella|eth=el|er=el, la (ante vocal)|ua=una|un=un, uno|mia=mi|mèn=mi|vòs=quieres|volem=queremos|entà=para|qué=qué|beues=bebes|as=tienes|auem=tenemos|frairs=hermanos|hilhs=hijos|aguest=este|aguesta=esta|viu=vive|petita=pequeña|dubèrta=abierta|hèn=hacen, son|cerveses=cervezas|cafès=cafés|ans=años|guairi=cuántos|guaire=cuánto|còste=cuesta|açò=esto|vè=ve|vira=gira|nauta=alta|long=largo|dides=llamas, dices|digui=llamo, digo|fòrça=muy` },
   eu: { n:'Euskera', full:'Euskera', hola:'Kaixo', voz:['eu'], units:EUSKERA, teclas:'ñ',
     forms:`on=bueno|egun=día|arratsalde=tarde|gero=luego|arte=hasta|nago=estoy|dago=está|moduz=modo, tal|oso=muy|zer=qué|espainiakoa=de España|bilbokoa=de Bilbao|donostiakoa=de Donostia|gasteizkoa=de Vitoria|euskaraz=en euskera|ingelesez=en inglés|hitz=palabra|egiten=haciendo|dut=lo he, lo (yo)|duzu=lo has, lo (tú)|dugu=lo hemos (nosotros)|ikasten=aprendiendo|ari=en proceso de|nahi=querer|ogirik=pan (en negación)|haragirik=carne (en negación)|dirurik=dinero (en negación)|anaiarik=algún hermano|jaten=comiendo|edaten=bebiendo|erosten=comprando|kafe=café|mahai=mesa|daukazu=tienes|ditugu=los tenemos|ditut=los tengo|dituzu=los tienes|bizi=vivir|bilbon=en Bilbao|txakur=perro|handi=grande|seme=hijo|gehi=más|dira=son|garagardo=cerveza|urte=año|zenbat=cuánto, cuántos|euro=euro|balio=valer|du=lo (él, ella)|honek=esto|azokan=en el mercado|joan=ir, ve|biratu=girar, gira|itsasoa=el mar|plazatik=desde la plaza|plazan=en la plaza|baten=de una|bila=en busca|nabil=ando|asko=mucho|eskerrik=gracias` },
   gl: { n:'Gallego', full:'Gallego', hola:'Ola', voz:['gl'], units:GALLEGO, teclas:'á é í ó ú ñ ü',

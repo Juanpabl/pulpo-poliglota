@@ -23,12 +23,12 @@ for (const [k, L] of Object.entries(LANGS)) {
   L.sents = L.lessons.flatMap(l => l.s.map(s => ({ ...s, l: l.id, u: l.u })));
   for (const w of L.words) for (const a of w.A) {
     L.gl[norm(a)] = w.b;
-    const m = a.match(/^(?:ο|η|το|τα|o|a|os|as|el|la|els|eth|era|er|es) (\S+)$/) || a.match(/^l'(\S+)$/);
+    const m = a.match(/^(?:ο|η|το|τα|o|a|os|as|el|la|els|eth|era|er|es|lô|lâ) (\S+)$/) || a.match(/^l'(\S+)$/);
     if (m) L.gl[norm(m[1])] = w.b;
   }
   split(L.forms.replace(/\|/g, ' | ')).forEach(x => { const [a, b] = x.split('='); L.gl[norm(a)] = b; });
 }
-const PROPER = /^(Μαρία|Νίκο|Νίκος|Ελένη|Άννα|Πέδρο|Ισπανία|Ελλάδα|Αθήνα|Κρήτη|Πάρο|Ελληνίδα|Δευτέρα|Παρασκευή|Σάββατο|Κυριακή|María|Maria|Nikos|Elena|Ana|Anna|Pedro|Atenas|Creta|Grecia|España|Espanya|Espanha|Paros|Joan|Pèir|Vielha|Ane|Mikel|Miren|Uxía|Brais|Sabela|Marko|Empar|Vicent|Neus|Pere)$/;
+const PROPER = /^(Μαρία|Νίκο|Νίκος|Ελένη|Άννα|Πέδρο|Ισπανία|Ελλάδα|Αθήνα|Κρήτη|Πάρο|Ελληνίδα|Δευτέρα|Παρασκευή|Σάββατο|Κυριακή|María|Maria|Nikos|Elena|Ana|Anna|Pedro|Atenas|Creta|Grecia|España|Espanya|Espanha|Paros|Joan|Pèir|Vielha|Ane|Mikel|Miren|Uxía|Brais|Sabela|Marko|Empar|Vicent|Neus|Pere|Carmen|Paco|Lola|Roçío|Rocío|Córdoba|Málaga|Çebiya|Sevilla|Cádî|Cádiz|Guerba|Huelva|Haén|Jaén|Graná|Granada|Armería|Almería|Andaluçía|Andalucía)$/;
 const toks = s => s.replace(/[.,;:!?¿¡…]/g, '').split(/\s+/).map((w, i) => i || PROPER.test(w) || /^d'[A-Z]/i.test(w) && !/^d'on|^d'a|^d'ac/i.test(w) ? w : w[0].toLowerCase() + w.slice(1));
 
 /* Pronunciación aproximada del griego para hispanohablantes */
@@ -49,9 +49,20 @@ const latin = s => s.toLowerCase().split(' ').map(w => {
   return o;
 }).join(' ');
 
+/* Cómo suena el andaluz en cada zona, a partir de la forma EPA */
+const HAB = Object.entries(HABLAS).flatMap(([p, z]) => z.map((x, i) => ({ id: `${p}-${i}`, p, z: x[0], s: x[1], ab: x[2], sh: x[3], j: x[4] })));
+const suena = (t, H) => t.toLowerCase().replace(/[\p{L}-]+/gu, w => {
+  if (H.s === 'd') w = ZETA[w] || w;
+  w = w.replace(/ç/g, H.s === 'z' ? 'z' : 's').replace(/([âêîôû])h$/, "$1'").replace(/h/g, H.j ? 'h' : 'j').replace(/x/g, H.sh ? 'sh' : 'ch')
+    .replace(/gu(?=[eiéíêî])/g, 'gü').replace(/g(?=[eiéíêî])/g, 'gu');
+  const many = w.match(/[aeiouáéíóúâêîôû]/g)?.length > 1;
+  return w.replace(/([âêîôû])('|l-l|(.)\3)?/g, (_, v, r = '') => { const k = 'âêîôû'.indexOf(v), ac = r === "'" && many ? '\u0301' : ''; if (r === "'") r = '';
+    return H.ab ? 'æɛiɔu'[k] + ac + r : 'aeiou'[k] + ac + 'h' + r.slice(-1); }).normalize('NFC');
+});
+
 /* ---------- estado ---------- */
 const KEY = 'pulpo-1', MAXH = 5, HMS = 20 * 6e4;
-const fresh = () => ({ era: 0, xp: 0, days: {}, hearts: MAXH, hAt: 0, goal: 30, sfx: true, inf: true, free: 0, pr: true, lang: '', perf: 0, c: {} });
+const fresh = () => ({ era: 0, xp: 0, days: {}, hearts: MAXH, hAt: 0, goal: 30, sfx: true, inf: true, free: 0, pr: true, hab: 'Sevilla-0', lang: '', perf: 0, c: {} });
 let S = fresh();
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 if (!S.free) { S.free = 1; S.inf = true; } // las vidas pasan a ser opcionales
@@ -87,7 +98,9 @@ const say = (t, r = .9) => { const v = voice(); if (!v) return; synth.cancel(); 
 let ac;
 const beep = ns => { if (!S.sfx) return; try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); ns.forEach(([f, t]) => { const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.14, s); g.gain.exponentialRampToValueAtTime(.001, s + .22); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + .24); }); } catch {} };
 const sayB = (t, c = 'say', i = 'say') => voice() ? `<button class="${c}" data-say="${esc(t)}" aria-label="Escuchar">${ic(i)}</button>` : '';
-const pron = t => L().greek && S.pr ? `<span class="pr">${esc(latin(t))}</span>` : '';
+const habla = () => HAB.find(h => h.id === S.hab) || HAB.find(h => h.id === 'Sevilla-0');
+const pron = t => S.pr && (L().greek || L().hablas) ? `<span class="pr">${esc(L().greek ? latin(t) : suena(t, habla()))}</span>` : '';
+const habSel = id => `<select id="${id}">${Object.keys(HABLAS).map(p => `<optgroup label="${p}">${HAB.filter(h => h.p === p).map(h => `<option value="${h.id}" ${h === habla() ? 'selected' : ''}>${p}: ${h.z}</option>`).join('')}</optgroup>`).join('')}</select>`;
 
 /* ---------- ejercicios ---------- */
 const others = (pool, x, key, n = 3) => { const seen = new Set([norm(noPar(x.a)), norm(noPar(x.b))]), out = [];
@@ -158,7 +171,7 @@ const body = e => {
   if (e.k === 'read') return `<h2>¿Cómo se lee?</h2>${bub(`<span style="font-size:32px">${esc(e.q)}</span>`)}<div class="opts">${e.opts.map(op).join('')}</div>`;
   if (e.k === 'hear') return `<h2>¿Qué oyes?</h2><div class="big">${sayB(e.q)}<button class="say slow" data-slow="${esc(e.q)}" aria-label="Escuchar despacio">${ic('slow')}</button></div><div class="opts">${e.opts.map(op).join('')}</div>`;
   if (e.k === 'gap') return `<h2>Completa la frase</h2>${bub(`${esc(e.x)}<u>${Q.ans ? esc(Q.ans) : '&emsp;&emsp;&emsp;'}</u>${esc(e.y)}<span class="pr">${esc(e.b)}</span>`)}<div class="opts">${e.opts.map(op).join('')}</div>`;
-  if (e.k === 'tiles') { const A = Q.ans || []; return `<h2>${e.dir === 'h' ? 'Escribe lo que oyes' : e.dir === 'a' ? 'Traduce al español' : `Traduce al ${L().n.toLowerCase()}`}</h2>${e.dir === 'h' ? `<div class="big">${sayB(e.q)}<button class="say slow" data-slow="${esc(e.q)}" aria-label="Escuchar despacio">${ic('slow')}</button></div>` : bub(e.dir === 'a' ? promptHTML(e) + pron(e.q) : esc(e.q), e.dir === 'a' ? e.q : '')}${e.dir === 'a' ? '<p id="gloss" aria-live="polite">Toca una palabra para ver una pista.</p>' : ''}
+  if (e.k === 'tiles') { const A = Q.ans || []; return `<h2>${e.dir === 'h' ? 'Escribe lo que oyes' : e.dir === 'a' ? (L().hablas ? 'Pásalo al castellano' : 'Traduce al español') : `${L().hablas ? 'Pásalo' : 'Traduce'} al ${L().n.toLowerCase()}`}</h2>${e.dir === 'h' ? `<div class="big">${sayB(e.q)}<button class="say slow" data-slow="${esc(e.q)}" aria-label="Escuchar despacio">${ic('slow')}</button></div>` : bub(e.dir === 'a' ? promptHTML(e) + pron(e.q) : esc(e.q), e.dir === 'a' ? e.q : '')}${e.dir === 'a' ? '<p id="gloss" aria-live="polite">Toca una palabra para ver una pista.</p>' : ''}
     <div class="line" aria-label="Tu respuesta">${A.map((i, n) => `<button class="tk" data-un="${n}">${esc(e.t[i])}</button>`).join('')}</div><div class="bank">${e.t.map((t, i) => `<button class="tk ${A.includes(i) ? 'used' : ''}" data-t="${i}" id="t${i}">${esc(t)}</button>`).join('')}</div>`; }
   if (e.k === 'type') { const R = L().greek ? ['ςερτυθιοπ', 'ασδφγηξκλ', 'ζχψωβνμ', 'άέήίόύώ;'] : null;
     return `<h2>Escríbelo en ${L().n.toLowerCase()}</h2>${bub(esc(e.q))}<input type="text" id="typed" aria-label="Tu respuesta" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${R && matchMedia('(pointer:coarse)').matches ? 'inputmode="none"' : ''} value="${esc(Q.ans || '')}" placeholder="Escribe aquí"><div class="kb">${R ? R.map(r => `<div>${[...r].map(c => `<button data-c="${c}">${c}</button>`).join('')}</div>`).join('') + '<div><button class="w" data-c=" ">espacio</button><button class="w" data-c="del">borrar</button></div>' : `<div>${L().teclas.split(' ').map(c => `<button data-c="${c}">${c}</button>`).join('')}</div>`}</div>${R ? '<p class="pr">Con teclado físico escribe en letras latinas y se convierten: a en α, h en η, w en ς, v en ω.</p>' : ''}`; }
@@ -229,14 +242,16 @@ const page = () => { const h = location.hash.slice(1); return ['camino', 'letras
 const mix = t => { const a = [11, 127, 165], b = [8, 20, 62]; return `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * Math.pow(t, .75))).join()})`; };
 const vCamino = () => {
   const nx = nextL(), n = L().units.length;
-  return `<section class="hero">${scene(L().k)}<div class="wrap" style="color:light-dark(#0b2447,#fff)"><h1>${L().full}</h1><p>${nx ? `Te toca: ${esc(L().units[nx.u].t)}, ${esc(nx.t[0].toLowerCase() + nx.t.slice(1))}` : 'Has llegado al fondo del mar. ¡Enhorabuena!'}</p>${nx ? `<button class="btn" data-start="${nx.id}">${learnt().length ? 'Continuar' : 'Empezar'}</button>` : '<button class="btn" data-practice>Repasar</button>'}</div></section>` +
+  return `<section class="hero">${scene(L().k)}<div class="wrap" style="color:light-dark(#0b2447,#fff)"><h1>${L().full}</h1><p>${nx ? `Te toca: ${esc(L().units[nx.u].t)}, ${esc(nx.t[0].toLowerCase() + nx.t.slice(1))}` : 'Has llegado al fondo del mar. ¡Enhorabuena!'}</p>${nx ? `<button class="btn" data-start="${nx.id}">${learnt().length ? 'Continuar' : 'Empezar'}</button>` : '<button class="btn" data-practice>Repasar</button>'}${L().hablas ? `<label class="hab" for="hab">Así suena en${habSel('hab')}</label>` : ''}</div></section>` +
   L().units.map((u, i) => {
     const c = u.L.filter(l => P().done[l.id]).length;
     return `<section class="unit" style="background:linear-gradient(${mix(i / n)},${mix((i + 1) / n)})"><div class="wrap"><div class="info"><p>Unidad ${i + 1}, a ${(i + 1) * 10} metros</p><h2>${u.t}</h2><p>${u.goal}</p><p style="margin-top:6px">${c} de ${u.L.length} lecciones</p><button class="gd" data-guide="${i}">${ic('book')}Guía</button>${art(u.art)}</div>
     <div class="path">${u.L.map((l, j) => { const d = P().done[l.id], now = l === nx, k = now ? 'now' : d ? 'done' : ''; return `<button class="node ${k}" style="--x:${[0, 44, 22, -36, -10][(j + i) % 5]}px" data-node="${l.id}"><span>${ic(d && !now ? 'check' : l.rev ? 'cup' : 'star')}</span>${now ? octo('ok', 'oc') : ''}${esc(l.t)}</button>`; }).join('')}</div></div></section>`;
-  }).join('') + `<footer><div class="wrap">Todas las lecciones están abiertas: empieza por donde quieras. Los cursos se han creado con inteligencia artificial y todavía no los ha revisado ningún hablante nativo, así que pueden contener errores, sobre todo el de aranés. ${voice() ? '' : `Este navegador no tiene voz en ${L().n.toLowerCase()}, así que los ejercicios de escucha se sustituyen por otros.`}</div></footer>`;
+  }).join('') + `<footer><div class="wrap">Todas las lecciones están abiertas: empieza por donde quieras. Los cursos se han creado con inteligencia artificial y todavía no los ha revisado ningún hablante nativo, así que pueden contener errores, sobre todo el de aranés. ${voice() ? '' : `${L().hablas ? 'Los navegadores no tienen' : 'Este navegador no tiene'} voz en ${L().n.toLowerCase()}, así que los ejercicios de escucha se sustituyen por otros.`}</div></footer>`;
 };
-const vLetras = () => `<div class="wrap page"><h1>${L().greek ? 'El alfabeto griego' : 'Letras y sonidos'}</h1><p class="lead">${L().greek ? 'Cada letra con su sonido y una palabra de ejemplo.' : 'Lo que se escribe o suena distinto que en castellano.'}${voice() ? ' Toca una tarjeta para oír el ejemplo.' : ''}</p>${L().units[0].L.filter(l => l.let.length).map(l => `<h2>${esc(l.t)}</h2><div class="letters">${l.let.map(x => `<button data-say="${esc(x.w)}"><b>${esc(x.a)}</b>${esc(x.b)}<small>${esc(x.w)}: ${esc(x.m)}</small></button>`).join('')}</div>`).join('')}<h2>Para tener en cuenta</h2><ul>${L().units[0].tip.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+const SIB = { s: 'seseo', z: 'ceceo', d: 'distingue s y z' }, FR = 'Er beçino compra pêccao, hamón y lexe pa çu caça.';
+const vHablas = () => `<h2>Una frase en las ocho provincias</h2><p class="lead"><b>${FR}</b><br>El vecino compra pescado, jamón y leche para su casa.</p><p class="lead">Se escribe igual en todas partes y suena distinto. La h es una jota suave; ɛ, ɔ y æ son una e, una o y una a muy abiertas. Es una guía aproximada: en cada pueblo puede cambiar.</p><ul class="words">${HAB.map(h => `<li><div><b>${h.p}: ${h.z}</b><span class="pr">${esc(suena(FR, h))}</span><small>${[SIB[h.s], h.ab ? 'vocales abiertas' : 's aspirada', h.sh ? 'ch suave, como sh' : '', h.j ? 'jota suave' : 'jota fuerte'].filter(Boolean).join(', ')}</small></div></li>`).join('')}</ul>`;
+const vLetras = () => `<div class="wrap page"><h1>${L().greek ? 'El alfabeto griego' : 'Letras y sonidos'}</h1><p class="lead">${L().greek ? 'Cada letra con su sonido y una palabra de ejemplo.' : 'Lo que se escribe o suena distinto que en castellano.'}${voice() ? ' Toca una tarjeta para oír el ejemplo.' : ''}</p>${L().units[0].L.filter(l => l.let.length).map(l => `<h2>${esc(l.t)}</h2><div class="letters">${l.let.map(x => `<button data-say="${esc(x.w)}"><b>${esc(x.a)}</b>${esc(x.b)}<small>${esc(x.w)}: ${esc(x.m)}</small></button>`).join('')}</div>`).join('')}${L().hablas ? vHablas() : ''}<h2>Para tener en cuenta</h2><ul>${L().units[0].tip.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
 let find = '', all = false;
 const wordsList = () => { const ids = new Set(learnt().map(l => l.id)), f = norm(find), W = L().words.filter(w => (all || f || ids.has(w.l)) && (!f || norm(w.A.join(' ') + ' ' + w.b).includes(f))); return W.length ? W.map(wordLi).join('') : `<li>${f ? 'No hay ninguna palabra así en el curso.' : 'Aún no has aprendido palabras. Completa una lección o mira todas las del curso.'}</li>`; };
 const vPalabras = () => { const due = Object.values(P().words).filter(w => w.d < Date.now()).length; return `<div class="wrap page"><h1>Tus palabras</h1><p class="lead">${due ? `${due} ${due === 1 ? 'palabra necesita' : 'palabras necesitan'} un repaso.` : 'Todo al día.'} La barra indica cuánto la recuerdas.</p><div class="tools"><input type="search" id="find" aria-label="Buscar palabra" placeholder="Buscar en ${L().n.toLowerCase()} o español" value="${esc(find)}"><button class="btn b2" id="allw" aria-pressed="${all}">${all ? 'Ver solo las aprendidas' : `Ver las ${L().words.length} del curso`}</button><button class="btn" data-practice>Repasar</button></div><ul class="words" id="wl">${wordsList()}</ul></div>`; };
@@ -246,7 +261,7 @@ const vPerfil = () => {
   return `<div class="wrap page"><h1>Tu progreso</h1><div class="nums" style="margin-top:18px"><div><b>${streak()}</b>días de racha</div><div><b>${S.xp}</b>puntos</div><div><b>${nl}</b>lecciones</div><div><b>${today}/${S.goal}</b>objetivo de hoy</div></div>
   <h2>Esta semana</h2><div class="week">${wk.map(d => { const v = S.days[dayK(d)] || 0; return `<div>${v || ''}<i style="height:${v / mx * 110}px"></i>${d.toLocaleDateString('es', { weekday: 'short' })}</div>`; }).join('')}</div>
   <h2>Logros</h2><div class="ach">${ach.map(([t, d, v, m]) => `<div><b>${t}</b><br><small>${d}: ${v >= m ? 'conseguido' : `${v} de ${m}`}</small><div class="bar"><i style="width:${Math.min(100, v / m * 100)}%"></i></div></div>`).join('')}</div>
-  <h2>Ajustes</h2><div class="set"><label for="goal">Objetivo diario<select id="goal">${[15, 30, 50, 100].map(g => `<option value="${g}" ${S.goal === g ? 'selected' : ''}>${g} puntos</option>`).join('')}</select></label><label for="o-inf">Vidas infinitas<input type="checkbox" id="o-inf" ${S.inf ? 'checked' : ''}></label><label for="o-sfx">Efectos de sonido<input type="checkbox" id="o-sfx" ${S.sfx ? 'checked' : ''}></label><label for="o-pr">Pronunciación del griego en letras latinas<input type="checkbox" id="o-pr" ${S.pr ? 'checked' : ''}></label></div>
+  <h2>Ajustes</h2><div class="set"><label for="goal">Objetivo diario<select id="goal">${[15, 30, 50, 100].map(g => `<option value="${g}" ${S.goal === g ? 'selected' : ''}>${g} puntos</option>`).join('')}</select></label><label for="o-inf">Vidas infinitas<input type="checkbox" id="o-inf" ${S.inf ? 'checked' : ''}></label><label for="o-sfx">Efectos de sonido<input type="checkbox" id="o-sfx" ${S.sfx ? 'checked' : ''}></label><label for="o-pr">Pronunciación bajo el griego y el andaluz<input type="checkbox" id="o-pr" ${S.pr ? 'checked' : ''}></label></div>
   <div class="row"><button class="btn b2" id="wipe">Borrar mi progreso</button></div></div>`;
 };
 const render = () => {
@@ -292,7 +307,7 @@ document.addEventListener('input', ev => {
   if (t.id === 'typed' && Q) { if (L().greek) { const p = t.selectionStart, v = [...t.value].map(c => GK[c.toLowerCase()] || c).join(''); if (v !== t.value) { t.value = v; t.setSelectionRange(p, p); } } Q.ans = t.value; $('#go').disabled = !t.value.trim(); }
   if (t.id === 'find') { find = t.value; $('#wl').innerHTML = wordsList(); }
 });
-document.addEventListener('change', ev => { const t = ev.target, m = { 'o-inf': 'inf', 'o-sfx': 'sfx', 'o-pr': 'pr' }[t.id]; if (m) S[m] = t.checked; else if (t.id === 'goal') S.goal = +t.value; else return; save(); const f = t.id; render(); document.getElementById(f)?.focus(); });
+document.addEventListener('change', ev => { const t = ev.target, m = { 'o-inf': 'inf', 'o-sfx': 'sfx', 'o-pr': 'pr' }[t.id]; if (m) S[m] = t.checked; else if (t.id === 'goal') S.goal = +t.value; else if (t.id === 'hab') S.hab = t.value; else return; save(); const f = t.id; render(); document.getElementById(f)?.focus(); });
 document.addEventListener('keydown', ev => {
   if (!Q || Q.over || $('#dlg').open) return;
   if (ev.key === 'Enter' && ev.target.id === 'typed' && Q.ph === 'ask') { ev.preventDefault(); if (ready(Q.q[Q.i])) check(); }
