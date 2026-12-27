@@ -23,12 +23,12 @@ for (const [k, L] of Object.entries(LANGS)) {
   L.sents = L.lessons.flatMap(l => l.s.map(s => ({ ...s, l: l.id, u: l.u })));
   for (const w of L.words) for (const a of w.A) {
     L.gl[norm(a)] = w.b;
-    const m = a.match(/^(?:ο|η|το|τα|o|a|os|as|el|la|els|eth|era|er|es|lô|lâ) (\S+)$/) || a.match(/^l'(\S+)$/);
+    const m = a.match(/^(?:ο|η|το|τα|o|a|os|as|el|la|els|eth|era|er|es|lô|lâ|de|den) (\S+)$/) || a.match(/^[ld]'(\S+)$/);
     if (m) L.gl[norm(m[1])] = w.b;
   }
   split(L.forms.replace(/\|/g, ' | ')).forEach(x => { const [a, b] = x.split('='); L.gl[norm(a)] = b; });
 }
-const PROPER = /^(Μαρία|Νίκο|Νίκος|Ελένη|Άννα|Πέδρο|Ισπανία|Ελλάδα|Αθήνα|Κρήτη|Πάρο|Ελληνίδα|Δευτέρα|Παρασκευή|Σάββατο|Κυριακή|María|Maria|Nikos|Elena|Ana|Anna|Pedro|Atenas|Creta|Grecia|España|Espanya|Espanha|Paros|Joan|Pèir|Vielha|Ane|Mikel|Miren|Uxía|Brais|Sabela|Marko|Empar|Vicent|Neus|Pere|Carmen|Paco|Lola|Roçío|Rocío|Córdoba|Málaga|Çebiya|Sevilla|Cádî|Cádiz|Guerba|Huelva|Haén|Jaén|Graná|Granada|Armería|Almería|Andaluçía|Andalucía)$/;
+const PROPER = /^(Μαρία|Νίκο|Νίκος|Ελένη|Άννα|Πέδρο|Ισπανία|Ελλάδα|Αθήνα|Κρήτη|Πάρο|Ελληνίδα|Δευτέρα|Παρασκευή|Σάββατο|Κυριακή|María|Maria|Nikos|Elena|Ana|Anna|Pedro|Atenas|Creta|Grecia|España|Espanya|Espanha|Paros|Joan|Pèir|Vielha|Ane|Mikel|Miren|Uxía|Brais|Sabela|Marko|Empar|Vicent|Neus|Pere|Claire|Luc|Anne|Esch|Dudelange|Francia|Luxemburgo|Fatima|Karim|Amina|Yusef|Fas|Fez|Tanja|Tánger|Marrakch|Marrakech|Sbanya|Carmen|Paco|Lola|Roçío|Rocío|Córdoba|Málaga|Çebiya|Sevilla|Cádî|Cádiz|Guerba|Huelva|Haén|Jaén|Graná|Granada|Armería|Almería|Andaluçía|Andalucía)$/;
 const toks = s => s.replace(/[.,;:!?¿¡…]/g, '').split(/\s+/).map((w, i) => i || PROPER.test(w) || /^d'[A-Z]/i.test(w) && !/^d'on|^d'a|^d'ac/i.test(w) ? w : w[0].toLowerCase() + w.slice(1));
 
 /* Pronunciación aproximada del griego para hispanohablantes */
@@ -99,7 +99,9 @@ let ac;
 const beep = ns => { if (!S.sfx) return; try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); ns.forEach(([f, t]) => { const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.14, s); g.gain.exponentialRampToValueAtTime(.001, s + .22); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + .24); }); } catch {} };
 const sayB = (t, c = 'say', i = 'say') => voice() ? `<button class="${c}" data-say="${esc(t)}" aria-label="Escuchar">${ic(i)}</button>` : '';
 const habla = () => HAB.find(h => h.id === S.hab) || HAB.find(h => h.id === 'Sevilla-0');
-const pron = t => S.pr && (L().greek || L().hablas) ? `<span class="pr">${esc(L().greek ? latin(t) : suena(t, habla()))}</span>` : '';
+const DAR = { ch: 'sh', kh: 'j', gh: 'gh', 3: 'ʿ', 7: 'hh', 9: 'k', j: 'y' };
+const dar = t => t.toLowerCase().replace(/ch|kh|gh|[379j]/g, x => DAR[x]);
+const pron = t => S.pr && (L().greek || L().hablas || L().latina) ? `<span class="pr">${esc(L().greek ? latin(t) : L().latina ? dar(t) : suena(t, habla()))}</span>` : '';
 const habSel = id => `<select id="${id}">${Object.keys(HABLAS).map(p => `<optgroup label="${p}">${HAB.filter(h => h.p === p).map(h => `<option value="${h.id}" ${h === habla() ? 'selected' : ''}>${p}: ${h.z}</option>`).join('')}</optgroup>`).join('')}</select>`;
 
 /* ---------- ejercicios ---------- */
@@ -116,7 +118,7 @@ const tiles = (s, dir) => { const k = dir === 'b' ? 'a' : 'b', base = toks(s[k])
 const dictS = s => voice() ? { ...tiles(s, 'b'), dir: 'h', q: s.a, tr: s.b } : tiles(s, 'b');
 const gap = s => { const T = s.a.split(' '), clean = t => t.replace(/[.,;:!?¿¡…]/g, ''), c = T.map((t, i) => i).filter(i => clean(T[i]).length > 2); if (T.length < 3 || !c.length) return tiles(s, 'a');
   const i = c[Math.random() * c.length | 0], a = clean(T[i]), ban = new Set(s.A.flatMap(x => x.split(' ').map(clean)).map(norm));
-  const low = a[0] === a[0].toLowerCase(); const o = uniq(shuf(near(s.u)).flatMap(w => w.a.split(' ').map(clean))).filter(t => t.length > 2 && !ban.has(norm(t)) && (low === (t[0] === t[0].toLowerCase()) || !low)).slice(0, 3);
+  const low = a[0] === a[0].toLowerCase(); const o = uniq(shuf(near(s.u)).flatMap(w => w.a.split(' ').map(clean))).filter(t => t.length > 2 && !ban.has(norm(t)) && (low === (t[0] === t[0].toLowerCase()) || !low)).filter((t, j, A) => A.findIndex(x => norm(x) === norm(t)) === j).slice(0, 3);
   const [pre, post] = T[i].split(a); return { k: 'gap', x: T.slice(0, i).join(' ') + ' ' + pre, y: post + ' ' + T.slice(i + 1).join(' '), b: s.b, opts: shuf([a, ...o.map(t => low ? t : t[0].toUpperCase() + t.slice(1))]), a, full: s.a }; };
 const type = w => ({ k: 'type', q: w.b, w: w.a, acc: w.A, sol: w.a, full: w.a });
 const rnd = s => { const f = [x => tiles(x, 'a'), x => tiles(x, 'b'), gap, dictS]; return f[Math.random() * f.length | 0](s); };
@@ -203,7 +205,7 @@ const check = () => {
   const e = Q.q[Q.i];
   if (e.k === 'new') { Q.ok++; return advance(); }
   if (e.k === 'tiles' || e.k === 'type') {
-    const g = e.k === 'tiles' ? Q.ans.map(i => e.t[i]).join(' ') : Q.ans, ok = e.acc.some(a => norm(noPar(a)) === norm(g));
+    const g = e.k === 'tiles' ? Q.ans.map(i => e.t[i]).join(' ') : Q.ans, lax = s => L().latina ? norm(s).replace(/7/g, 'h').replace(/[9q]/g, 'k').replace(/3/g, '').replace(/ou/g, 'u').replace(/sh/g, 'ch') : norm(s), ok = e.acc.some(a => lax(noPar(a)) === lax(g));
     let m = ok ? '' : esc(e.sol);
     if (e.dir === 'h') m += (m ? '<br>' : '') + esc(e.tr);
     if (ok && e.k === 'type') { const lo = s => s.toLowerCase().replace(/[.,;:!?¿¡]/g, '').trim().normalize('NFC'); if (!e.acc.some(a => lo(noPar(a)) === lo(g))) m = 'Fíjate en la escritura exacta: ' + esc(e.sol); }
@@ -247,7 +249,7 @@ const vCamino = () => {
     const c = u.L.filter(l => P().done[l.id]).length;
     return `<section class="unit" style="background:linear-gradient(${mix(i / n)},${mix((i + 1) / n)})"><div class="wrap"><div class="info"><p>Unidad ${i + 1}, a ${(i + 1) * 10} metros</p><h2>${u.t}</h2><p>${u.goal}</p><p style="margin-top:6px">${c} de ${u.L.length} lecciones</p><button class="gd" data-guide="${i}">${ic('book')}Guía</button>${art(u.art)}</div>
     <div class="path">${u.L.map((l, j) => { const d = P().done[l.id], now = l === nx, k = now ? 'now' : d ? 'done' : ''; return `<button class="node ${k}" style="--x:${[0, 44, 22, -36, -10][(j + i) % 5]}px" data-node="${l.id}"><span>${ic(d && !now ? 'check' : l.rev ? 'cup' : 'star')}</span>${now ? octo('ok', 'oc') : ''}${esc(l.t)}</button>`; }).join('')}</div></div></section>`;
-  }).join('') + `<footer><div class="wrap">Todas las lecciones están abiertas: empieza por donde quieras. Los cursos se han creado con inteligencia artificial y todavía no los ha revisado ningún hablante nativo, así que pueden contener errores, sobre todo el de aranés. ${voice() ? '' : `${L().hablas ? 'Los navegadores no tienen' : 'Este navegador no tiene'} voz en ${L().n.toLowerCase()}, así que los ejercicios de escucha se sustituyen por otros.`}</div></footer>`;
+  }).join('') + `<footer><div class="wrap">Todas las lecciones están abiertas: empieza por donde quieras. Los cursos se han creado con inteligencia artificial y todavía no los ha revisado ningún hablante nativo, así que pueden contener errores, sobre todo los de aranés y dariya. ${voice() ? '' : `${L().hablas || L().latina ? 'Los navegadores no tienen' : 'Este navegador no tiene'} voz en ${L().n.toLowerCase()}, así que los ejercicios de escucha se sustituyen por otros.`}</div></footer>`;
 };
 const SIB = { s: 'seseo', z: 'ceceo', d: 'distingue s y z' }, FR = 'Er beçino compra pêccao, hamón y lexe pa çu caça.';
 const vHablas = () => `<h2>Una frase en las ocho provincias</h2><p class="lead"><b>${FR}</b><br>El vecino compra pescado, jamón y leche para su casa.</p><p class="lead">Se escribe igual en todas partes y suena distinto. La h es una jota suave; ɛ, ɔ y æ son una e, una o y una a muy abiertas. Es una guía aproximada: en cada pueblo puede cambiar.</p><ul class="words">${HAB.map(h => `<li><div><b>${h.p}: ${h.z}</b><span class="pr">${esc(suena(FR, h))}</span><small>${[SIB[h.s], h.ab ? 'vocales abiertas' : 's aspirada', h.sh ? 'ch suave, como sh' : '', h.j ? 'jota suave' : 'jota fuerte'].filter(Boolean).join(', ')}</small></div></li>`).join('')}</ul>`;
@@ -261,7 +263,7 @@ const vPerfil = () => {
   return `<div class="wrap page"><h1>Tu progreso</h1><div class="nums" style="margin-top:18px"><div><b>${streak()}</b>días de racha</div><div><b>${S.xp}</b>puntos</div><div><b>${nl}</b>lecciones</div><div><b>${today}/${S.goal}</b>objetivo de hoy</div></div>
   <h2>Esta semana</h2><div class="week">${wk.map(d => { const v = S.days[dayK(d)] || 0; return `<div>${v || ''}<i style="height:${v / mx * 110}px"></i>${d.toLocaleDateString('es', { weekday: 'short' })}</div>`; }).join('')}</div>
   <h2>Logros</h2><div class="ach">${ach.map(([t, d, v, m]) => `<div><b>${t}</b><br><small>${d}: ${v >= m ? 'conseguido' : `${v} de ${m}`}</small><div class="bar"><i style="width:${Math.min(100, v / m * 100)}%"></i></div></div>`).join('')}</div>
-  <h2>Ajustes</h2><div class="set"><label for="goal">Objetivo diario<select id="goal">${[15, 30, 50, 100].map(g => `<option value="${g}" ${S.goal === g ? 'selected' : ''}>${g} puntos</option>`).join('')}</select></label><label for="o-inf">Vidas infinitas<input type="checkbox" id="o-inf" ${S.inf ? 'checked' : ''}></label><label for="o-sfx">Efectos de sonido<input type="checkbox" id="o-sfx" ${S.sfx ? 'checked' : ''}></label><label for="o-pr">Pronunciación bajo el griego y el andaluz<input type="checkbox" id="o-pr" ${S.pr ? 'checked' : ''}></label></div>
+  <h2>Ajustes</h2><div class="set"><label for="goal">Objetivo diario<select id="goal">${[15, 30, 50, 100].map(g => `<option value="${g}" ${S.goal === g ? 'selected' : ''}>${g} puntos</option>`).join('')}</select></label><label for="o-inf">Vidas infinitas<input type="checkbox" id="o-inf" ${S.inf ? 'checked' : ''}></label><label for="o-sfx">Efectos de sonido<input type="checkbox" id="o-sfx" ${S.sfx ? 'checked' : ''}></label><label for="o-pr">Pronunciación bajo el griego, el andaluz y el dariya<input type="checkbox" id="o-pr" ${S.pr ? 'checked' : ''}></label></div>
   <div class="row"><button class="btn b2" id="wipe">Borrar mi progreso</button></div></div>`;
 };
 const render = () => {
