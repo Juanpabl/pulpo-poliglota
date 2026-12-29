@@ -9,7 +9,7 @@ const split = t => (t || '').split(/\n|\s\|\s/).map(x => x.trim()).filter(Boolea
 const noPar = s => s.replace(/\s*\([^)]*\)/g, '').trim();
 const pair = t => { const [a, b] = t.split('='), A = a.split('/'), B = b.split('/'); return { a: A[0].trim(), b: B[0].trim(), A: A.map(x => x.trim()), B: B.map(x => noPar(x)) }; };
 const norm = s => s.toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ').replace(/[.,;:!?¿¡'’«»·…]/g, '').replace(/\s+/g, ' ').trim();
-for (const [k, L] of Object.entries(LANGS)) {
+for (const [k, L] of Object.entries(LANGS).flatMap(([k, L]) => L.vars ? Object.entries(L.vars).map(([v, x]) => [k, Object.assign(x, { vr: v })]) : [[k, L]])) {
   L.k = k; L.lessons = []; L.gl = {};
   L.units.forEach((u, ui) => {
     u.i = ui;
@@ -23,13 +23,20 @@ for (const [k, L] of Object.entries(LANGS)) {
   L.sents = L.lessons.flatMap(l => l.s.map(s => ({ ...s, l: l.id, u: l.u })));
   for (const w of L.words) for (const a of w.A) {
     L.gl[norm(a)] = w.b;
-    const m = a.match(/^(?:ο|η|το|τα|o|a|os|as|el|la|els|eth|era|er|es|lô|lâ|de|den) (\S+)$/) || a.match(/^[ld]'(\S+)$/);
+    const m = a.match(/^(?:ο|η|το|τα|o|a|os|as|el|la|l|els|los|las|les|ls|eth|era|er|es|lô|lâ|de|den) (\S+)$/) || a.match(/^[ld]'(\S+)$/);
     if (m) L.gl[norm(m[1])] = w.b;
   }
   split(L.forms.replace(/\|/g, ' | ')).forEach(x => { const [a, b] = x.split('='); L.gl[norm(a)] = b; });
 }
-const PROPER = /^(Μαρία|Νίκο|Νίκος|Ελένη|Άννα|Πέδρο|Ισπανία|Ελλάδα|Αθήνα|Κρήτη|Πάρο|Ελληνίδα|Δευτέρα|Παρασκευή|Σάββατο|Κυριακή|María|Maria|Nikos|Elena|Ana|Anna|Pedro|Atenas|Creta|Grecia|España|Espanya|Espanha|Paros|Joan|Pèir|Vielha|Ane|Mikel|Miren|Uxía|Brais|Sabela|Marko|Empar|Vicent|Neus|Pere|Claire|Luc|Anne|Esch|Dudelange|Francia|Luxemburgo|Fatima|Karim|Amina|Yusef|Fas|Fez|Tanja|Tánger|Marrakch|Marrakech|Sbanya|Carmen|Paco|Lola|Roçío|Rocío|Córdoba|Málaga|Çebiya|Sevilla|Cádî|Cádiz|Guerba|Huelva|Haén|Jaén|Graná|Granada|Armería|Almería|Andaluçía|Andalucía)$/;
-const toks = s => s.replace(/[.,;:!?¿¡…]/g, '').split(/\s+/).map((w, i) => i || PROPER.test(w) || /^d'[A-Z]/i.test(w) && !/^d'on|^d'a|^d'ac/i.test(w) ? w : w[0].toLowerCase() + w.slice(1));
+/* Asturleonés: la misma palabra en las otras variedades. La memoria de cada palabra se guarda con su forma asturiana. */
+const VAR = LANGS.al.vars;
+LANGS.al.lessons = VAR.ast.lessons;
+for (const v of Object.values(VAR)) { v.ix = {}; v.words.forEach((w, i) => { for (const a of w.A) v.ix[a] = i; }); }
+const primas = a => L().vr && a in L().ix ? Object.values(VAR).filter(v => v !== L()).map(v => ({ v, w: v.words[L().ix[a]] })) : [];
+const tambien = a => { const o = primas(a), d = o.filter(x => norm(x.w.a) !== norm(a)); if (!d.length) return ''; return d.length === 2 && d[0].w.a === d[1].w.a ? `En ${d.map(x => x.v.n.toLowerCase()).join(' y ')}, ${d[0].w.a}` : d.map(x => `En ${x.v.n.toLowerCase()}, ${x.w.a}`).join('. ').replace('. En', '; en'); };
+const wk = a => L().vr && a in L().ix ? VAR.ast.words[L().ix[a]].a : a;
+const PROPER = /^(Μαρία|Νίκο|Νίκος|Ελένη|Άννα|Πέδρο|Ισπανία|Ελλάδα|Αθήνα|Κρήτη|Πάρο|Ελληνίδα|Δευτέρα|Παρασκευή|Σάββατο|Κυριακή|María|Maria|Nikos|Elena|Ana|Anna|Pedro|Atenas|Creta|Grecia|España|Espanya|Espanha|Paros|Joan|Pèir|Vielha|Ane|Mikel|Miren|Uxía|Brais|Sabela|Marko|Empar|Vicent|Neus|Pere|Claire|Luc|Anne|Esch|Dudelange|Francia|Luxemburgo|Fatima|Karim|Amina|Yusef|Fas|Fez|Tanja|Tánger|Marrakch|Marrakech|Sbanya|Carmen|Paco|Lola|Roçío|Rocío|Córdoba|Málaga|Çebiya|Sevilla|Cádî|Cádiz|Guerba|Huelva|Haén|Jaén|Graná|Granada|Armería|Almería|Andaluçía|Andalucía|Xuan|Juan|Marie|Oviedo|León|Miranda|Gijón|Astorga|Sendim|Avilés|Ponferrada|Vimioso|Uviéu|Llión|Xixón|Estorga|Sendin|Bumioso|Spanha)$/;
+const toks = s => s.replace(/[.,;:!?¿¡…]/g, '').split(/\s+/).map((w, i) => i || PROPER.test(w) || /^d'[A-Z]/i.test(w) && !/^d'on|^d'ón|^d'a|^d'ac/i.test(w) ? w : w[0].toLowerCase() + w.slice(1));
 
 /* Pronunciación aproximada del griego para hispanohablantes */
 const V = { α:'a', ε:'e', η:'i', ι:'i', ο:'o', υ:'i', ω:'o', ά:'á', έ:'é', ή:'í', ί:'í', ό:'ó', ύ:'í', ώ:'ó', ϊ:'i', ΐ:'í', ϋ:'i' };
@@ -62,14 +69,14 @@ const suena = (t, H) => t.toLowerCase().replace(/[\p{L}-]+/gu, w => {
 
 /* ---------- estado ---------- */
 const KEY = 'pulpo-1', MAXH = 5, HMS = 20 * 6e4;
-const fresh = () => ({ era: 0, xp: 0, days: {}, hearts: MAXH, hAt: 0, goal: 30, sfx: true, inf: true, free: 0, pr: true, hab: 'Sevilla-0', lang: '', perf: 0, c: {} });
+const fresh = () => ({ era: 0, xp: 0, days: {}, hearts: MAXH, hAt: 0, goal: 30, sfx: true, inf: true, free: 0, pr: true, hab: 'Sevilla-0', vr: 'ast', lang: '', perf: 0, c: {} });
 let S = fresh();
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 if (!S.free) { S.free = 1; S.inf = true; } // las vidas pasan a ser opcionales
 let saved = null, timer;
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const save = () => { store(); if (saved) { clearTimeout(timer); timer = setTimeout(() => saved(), 900); } };
-const L = () => LANGS[S.lang] || LANGS.el;
+const L = () => { const l = LANGS[S.lang] || LANGS.el; return l.vars ? l.vars[S.vr] || l.vars.ast : l; };
 const P = () => S.c[L().k] ||= { done: {}, words: {} };
 const merge = (a, b) => {
   if ((b.era || 0) !== (a.era || 0)) return (b.era || 0) > (a.era || 0) ? { ...a, ...b } : a;
@@ -85,7 +92,7 @@ const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return d; }
 const streak = () => { let n = 0, i = S.days[dayK()] ? 0 : 1; while (S.days[dayK(ago(i))]) { n++; i++; } return n; };
 const hearts = () => { while (S.hearts < MAXH && Date.now() - S.hAt >= HMS) { S.hearts++; S.hAt += HMS; } return S.hearts; };
 const loseHeart = () => { if (S.inf) return; hearts(); if (S.hearts === MAXH) S.hAt = Date.now(); S.hearts = Math.max(0, S.hearts - 1); };
-const mark = (w, ok) => { if (!w) return; const m = P().words[w] ||= { b: 0, n: 0, d: 0 }; m.n++; m.b = ok ? Math.min(5, m.b + 1) : Math.max(0, m.b - 2); m.d = Date.now() + [0, .5, 1, 3, 7, 16][m.b] * 864e5; };
+const mark = (w, ok) => { if (!w) return; w = wk(w); const m = P().words[w] ||= { b: 0, n: 0, d: 0 }; m.n++; m.b = ok ? Math.min(5, m.b + 1) : Math.max(0, m.b - 2); m.d = Date.now() + [0, .5, 1, 3, 7, 16][m.b] * 864e5; };
 const nextL = () => { const A = L().lessons, i = A.findIndex(l => l.id === P().last) + 1; return [...A.slice(i), ...A.slice(0, i)].find(l => !P().done[l.id]); };
 
 /* ---------- sonido ---------- */
@@ -121,6 +128,7 @@ const gap = s => { const T = s.a.split(' '), clean = t => t.replace(/[.,;:!?¿¡
   const low = a[0] === a[0].toLowerCase(); const o = uniq(shuf(near(s.u)).flatMap(w => w.a.split(' ').map(clean))).filter(t => t.length > 2 && !ban.has(norm(t)) && (low === (t[0] === t[0].toLowerCase()) || !low)).filter((t, j, A) => A.findIndex(x => norm(x) === norm(t)) === j).slice(0, 3);
   const [pre, post] = T[i].split(a); return { k: 'gap', x: T.slice(0, i).join(' ') + ' ' + pre, y: post + ' ' + T.slice(i + 1).join(' '), b: s.b, opts: shuf([a, ...o.map(t => low ? t : t[0].toUpperCase() + t.slice(1))]), a, full: s.a }; };
 const type = w => ({ k: 'type', q: w.b, w: w.a, acc: w.A, sol: w.a, full: w.a });
+const origen = W => shuf(W).filter(w => { const o = primas(w.a); return o.length && o.every(x => !x.w.A.some(b => norm(b) === norm(w.a))) && norm(o[0].w.a) !== norm(o[1].w.a); }).slice(0, 2).map(w => { const x = shuf([{ v: L(), w }, ...primas(w.a)])[0]; return { k: 'pick', dir: 'a', or: 1, q: x.w.a, b: w.b, opts: Object.values(VAR).map(v => v.n), a: x.v.n, w: w.a }; });
 const rnd = s => { const f = [x => tiles(x, 'a'), x => tiles(x, 'b'), gap, dictS]; return f[Math.random() * f.length | 0](s); };
 const ltr = (x, all, m) => m === 1 && L().greek ? { k: 'pick', dir: 'b', lt: 1, q: x.b, opts: shuf([x.a, ...others(all, x, 'a')]), a: x.a, sp: x.w } : { k: 'pick', dir: 'a', lt: 1, q: x.a, ex: x.w, opts: shuf([x.b, ...others(all, x, 'b')]), a: x.b, sp: x.w };
 
@@ -137,7 +145,7 @@ const make = l => {
     const A = u.L.flatMap(x => x.let); if (A.length) { const r = u.L.flatMap(x => x.r), ex = A.map(x => ({ a: x.w, b: x.m }));
       return [...shuf(A).slice(0, 6).map((x, i) => ltr(x, A, i % 2)), { ...match(shuf(A)), lt: 1 }, ...shuf([...r, ...ex]).slice(0, 5).map(w => pick(w, 'a', [...r, ...ex])), match(shuf(ex))]; }
     const W = shuf(u.L.flatMap(x => x.w)), T = shuf(u.L.flatMap(x => x.s.map(s => ({ ...s, u: l.u }))));
-    return [match(W), ...T.slice(0, 7).map(rnd), ...W.slice(5, 9).map((w, i) => i % 2 ? type(w) : hearW(w, near(l.u))), match(W.slice(7))];
+    return [match(W), ...T.slice(0, 7).map(rnd), ...W.slice(5, 9).map((w, i) => i % 2 ? type(w) : hearW(w, near(l.u))), ...origen(W), match(W.slice(7))];
   }
   const W = l.w, pool = near(l.u), T = l.s.map(s => ({ ...s, u: l.u }));
   for (let i = 0; i < W.length; i += 3) { let g = W.slice(i, i + 3); if (W.length - i === 4) { g = W.slice(i, i + 4); i++; } if (first) q.push({ k: 'new', ws: g.map(w => [w.a, w.b]) }); shuf(g).forEach((w, j) => q.push([() => pick(w, 'a', pool), () => pick(w, 'b', pool), () => hearW(w, pool), () => pick(w, 'a', pool)][j]())); }
@@ -149,7 +157,7 @@ const make = l => {
 const learnt = () => L().lessons.filter(l => P().done[l.id]);
 const makePractice = () => {
   const ids = new Set(learnt().map(l => l.id)); let W = L().words.filter(w => ids.has(w.l)); if (W.length < 6) W = L().words.slice(0, 12);
-  const due = [...shuf(W)].sort((a, b) => (P().words[a.a]?.d || 0) - (P().words[b.a]?.d || 0)).slice(0, 9), T = shuf(L().sents.filter(s => ids.has(s.l))).slice(0, 5);
+  const due = [...shuf(W)].sort((a, b) => (P().words[wk(a.a)]?.d || 0) - (P().words[wk(b.a)]?.d || 0)).slice(0, 9), T = shuf(L().sents.filter(s => ids.has(s.l))).slice(0, 5);
   return [match(due), ...shuf([...due.map((w, i) => [() => pick(w, 'a', L().words), () => pick(w, 'b', L().words), () => hearW(w, L().words), () => type(w)][i % 4]()), ...T.map(rnd)])];
 };
 
@@ -168,8 +176,8 @@ const body = e => {
   const op = o => `<button class="op" data-o="${esc(o)}" aria-pressed="${Q.ans === o}">${esc(o)}</button>`;
   const bub = (h, s) => `<div class="ask">${octo('ok')}<div class="bub">${s ? sayB(s) : ''}<div>${h}</div></div></div>`;
   if (e.k === 'new') return `<h2>${e.lt ? 'Así suenan' : 'Palabras nuevas'}</h2><ul class="words" style="grid-template-columns:minmax(0,1fr)">${e.ws.map(w => `<li>${sayB(e.lt ? w[2] : w[0])}<div><b style="font-size:${e.lt ? 28 : 22}px">${esc(w[0])}</b>${e.lt ? '' : pron(w[0])}</div><div>${e.lt ? `<b>${esc(w[1])}</b><small>${esc(w[2])}: ${esc(w[3])}</small>` : esc(w[1])}</div></li>`).join('')}</ul>`;
-  if (e.k === 'pick') { const t = e.lt ? (e.dir === 'a' ? '¿Cómo suena?' : '¿Qué letra suena así?') : e.dir === 'a' ? '¿Qué significa?' : `¿Cómo se dice en ${L().n.toLowerCase()}?`;
-    return `<h2>${t}</h2>${bub(`<span style="font-size:${e.lt ? 34 : 24}px">${esc(e.q)}</span>${e.lt ? (e.ex ? `<span class="pr">como en ${esc(e.ex)}</span>` : '') : e.dir === 'a' ? pron(e.q) : ''}`, e.dir === 'a' ? e.sp || e.q : '')}<div class="opts">${e.opts.map(op).join('')}</div>`; }
+  if (e.k === 'pick') { const t = e.or ? '¿En qué variedad se dice así?' : e.lt ? (e.dir === 'a' ? '¿Cómo suena?' : '¿Qué letra suena así?') : e.dir === 'a' ? '¿Qué significa?' : `¿Cómo se dice en ${L().n.toLowerCase()}?`;
+    return `<h2>${t}</h2>${bub(`<span style="font-size:${e.lt ? 34 : 24}px">${esc(e.q)}</span>${e.lt ? (e.ex ? `<span class="pr">como en ${esc(e.ex)}</span>` : '') : e.or ? `<span class="pr">${esc(e.b)}</span>` : e.dir === 'a' ? pron(e.q) : ''}`, e.or ? '' : e.dir === 'a' ? e.sp || e.q : '')}<div class="opts">${e.opts.map(op).join('')}</div>`; }
   if (e.k === 'read') return `<h2>¿Cómo se lee?</h2>${bub(`<span style="font-size:32px">${esc(e.q)}</span>`)}<div class="opts">${e.opts.map(op).join('')}</div>`;
   if (e.k === 'hear') return `<h2>¿Qué oyes?</h2><div class="big">${sayB(e.q)}<button class="say slow" data-slow="${esc(e.q)}" aria-label="Escuchar despacio">${ic('slow')}</button></div><div class="opts">${e.opts.map(op).join('')}</div>`;
   if (e.k === 'gap') return `<h2>Completa la frase</h2>${bub(`${esc(e.x)}<u>${Q.ans ? esc(Q.ans) : '&emsp;&emsp;&emsp;'}</u>${esc(e.y)}<span class="pr">${esc(e.b)}</span>`)}<div class="opts">${e.opts.map(op).join('')}</div>`;
@@ -205,14 +213,17 @@ const check = () => {
   const e = Q.q[Q.i];
   if (e.k === 'new') { Q.ok++; return advance(); }
   if (e.k === 'tiles' || e.k === 'type') {
-    const g = e.k === 'tiles' ? Q.ans.map(i => e.t[i]).join(' ') : Q.ans, lax = s => L().latina ? norm(s).replace(/7/g, 'h').replace(/[9q]/g, 'k').replace(/3/g, '').replace(/ou/g, 'u').replace(/sh/g, 'ch') : norm(s), ok = e.acc.some(a => lax(noPar(a)) === lax(g));
+    const g = e.k === 'tiles' ? Q.ans.map(i => e.t[i]).join(' ') : Q.ans, lax = s => L().vr ? norm(s).replace(/[- ]/g, '') : L().latina ? norm(s).replace(/7/g, 'h').replace(/[9q]/g, 'k').replace(/3/g, '').replace(/ou/g, 'u').replace(/sh/g, 'ch') : norm(s), ok = e.acc.some(a => lax(noPar(a)) === lax(g));
+    const pr = !ok && e.k === 'type' && primas(e.w).find(x => x.w.A.some(a => lax(noPar(a)) === lax(g)));
+    if (pr) return verdict(true, `Así se dice en ${pr.v.n.toLowerCase()}. En ${L().n.toLowerCase()}, ${esc(e.sol)}`);
     let m = ok ? '' : esc(e.sol);
     if (e.dir === 'h') m += (m ? '<br>' : '') + esc(e.tr);
     if (ok && e.k === 'type') { const lo = s => s.toLowerCase().replace(/[.,;:!?¿¡]/g, '').trim().normalize('NFC'); if (!e.acc.some(a => lo(noPar(a)) === lo(g))) m = 'Fíjate en la escritura exacta: ' + esc(e.sol); }
+    if (e.k === 'type' && !e.or && tambien(e.w)) m += (m ? '<br>' : '') + esc(tambien(e.w));
     if (ok && e.acc.length > 1 && !m && L().k === 'sh' && e.dir !== 'a') m = 'También: ' + e.acc.filter(a => norm(a) !== norm(g)).map(esc).join(' · ');
     return verdict(ok, m);
   }
-  const ok = Q.ans === e.a; verdict(ok, (ok ? '' : esc(e.a)) + (e.tr ? (ok ? '' : '<br>') + 'Significa: ' + esc(e.tr) : '') + (e.k === 'gap' && !ok ? '<br>' + esc(e.full) : ''));
+  const ok = Q.ans === e.a; verdict(ok, (ok ? '' : esc(e.a)) + (e.w && !e.or && e.k === 'pick' && tambien(e.w) ? (ok ? '' : '<br>') + esc(tambien(e.w)) : '') + (e.tr ? (ok ? '' : '<br>') + 'Significa: ' + esc(e.tr) : '') + (e.k === 'gap' && !ok ? '<br>' + esc(e.full) : ''));
 };
 const advance = () => {
   if (Q.mode === 'lesson' && !S.inf && Q.ph === 'no' && S.hearts < 1) { quit(); return noHearts(); }
@@ -234,8 +245,8 @@ const quit = () => { Q = null; synth?.cancel(); $('#les').hidden = true; $('#les
 /* ---------- diálogos ---------- */
 const box = h => { const d = $('#dlg'); d.innerHTML = h; if (!d.open) d.showModal(); d.scrollTop = 0; };
 const noHearts = () => { const m = Math.max(1, Math.ceil((HMS - (Date.now() - S.hAt)) / 6e4)); box(`<h2>Te has quedado sin vidas</h2><p>La siguiente llega en ${m} min. También puedes repasar para ganar una ahora, o activar las vidas infinitas en tu perfil.</p><div class="row"><button class="btn" data-practice>Repasar y ganar una vida</button><button class="btn b2" data-close>Volver</button></div>`); };
-const langBox = () => box(`<h2>¿Qué quieres aprender?</h2><div class="langs">${Object.values(LANGS).map(l => { const d = Object.keys(S.c[l.k]?.done || {}).length; return `<button data-lang="${l.k}" aria-pressed="${S.lang === l.k}"><b>${l.hola}</b>${l.full}<br><small>${d ? `${d} de ${l.lessons.length}` : l.lessons.length} lecciones</small></button>`; }).join('')}</div>`);
-const wordLi = w => `<li>${sayB(w.a)}<div><b>${esc(w.A.join(' / '))}</b>${pron(w.a)}<small>${esc(w.b)}</small></div>${P().words[w.a] ? `<span class="bar" title="Memoria: ${P().words[w.a].b} de 5"><i style="width:${P().words[w.a].b * 20}%"></i></span>` : ''}</li>`;
+const langBox = () => box(`<h2>¿Qué quieres aprender?</h2><div class="langs">${Object.values(LANGS).map(l => { const d = Object.keys(S.c[l.k]?.done || {}).length; return `<button data-lang="${l.k}" aria-pressed="${S.lang === l.k}"><b>${l.hola}</b>${l.full}${l.vars ? ': asturiano, leonés y mirandés' : ''}<br><small>${d ? `${d} de ${l.lessons.length}` : l.lessons.length} lecciones</small></button>`; }).join('')}</div>`);
+const wordLi = w => `<li>${sayB(w.a)}<div><b>${esc(w.A.join(' / '))}</b>${pron(w.a)}<small>${esc(w.b)}${tambien(w.a) ? `<br>${esc(tambien(w.a))}` : ''}</small></div>${P().words[wk(w.a)] ? `<span class="bar" title="Memoria: ${P().words[wk(w.a)].b} de 5"><i style="width:${P().words[wk(w.a)].b * 20}%"></i></span>` : ''}</li>`;
 const guide = i => { const u = L().units[i], w = u.L.flatMap(l => l.w); box(`<h2>${u.t}</h2><ul>${u.tip.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${w.length ? `<h3>Palabras de la unidad</h3><ul class="words">${w.map(wordLi).join('')}</ul>` : ''}<div class="row"><button class="btn" data-close>Entendido</button></div>`); };
 const lessonBox = l => { const n = P().done[l.id] || 0; box(`<h2>${esc(l.t)}</h2><p>${l.rev ? `Mezcla de todo lo que has visto en «${L().units[l.u].t}».` : l.let.length ? l.let.map(x => `<b>${esc(x.a)}</b>`).join(' &nbsp; ') : l.w.map(w => esc(w.a)).join(', ') + '.'}</p>${n ? `<p style="margin-top:8px">La has completado ${n} ${n === 1 ? 'vez' : 'veces'}.</p>` : ''}<div class="row"><button class="btn" data-start="${l.id}">${n ? 'Repetir' : 'Empezar'}</button><button class="btn b2" data-close>Cerrar</button></div>`); };
 
@@ -244,16 +255,17 @@ const page = () => { const h = location.hash.slice(1); return ['camino', 'letras
 const mix = t => { const a = [11, 127, 165], b = [8, 20, 62]; return `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * Math.pow(t, .75))).join()})`; };
 const vCamino = () => {
   const nx = nextL(), n = L().units.length;
-  return `<section class="hero">${scene(L().k)}<div class="wrap" style="color:light-dark(#0b2447,#fff)"><h1>${L().full}</h1><p>${nx ? `Te toca: ${esc(L().units[nx.u].t)}, ${esc(nx.t[0].toLowerCase() + nx.t.slice(1))}` : 'Has llegado al fondo del mar. ¡Enhorabuena!'}</p>${nx ? `<button class="btn" data-start="${nx.id}">${learnt().length ? 'Continuar' : 'Empezar'}</button>` : '<button class="btn" data-practice>Repasar</button>'}${L().hablas ? `<label class="hab" for="hab">Así suena en${habSel('hab')}</label>` : ''}</div></section>` +
+  return `<section class="hero">${scene(L().k)}<div class="wrap" style="color:light-dark(#0b2447,#fff)"><h1>${L().full}</h1><p>${nx ? `Te toca: ${esc(L().units[nx.u].t)}, ${esc(nx.t[0].toLowerCase() + nx.t.slice(1))}` : 'Has llegado al fondo del mar. ¡Enhorabuena!'}</p>${nx ? `<button class="btn" data-start="${nx.id}">${learnt().length ? 'Continuar' : 'Empezar'}</button>` : '<button class="btn" data-practice>Repasar</button>'}${L().vr ? `<label class="hab" for="vr">Elige tu variedad<select id="vr">${Object.entries(VAR).map(([k, v]) => `<option value="${k}" ${v === L() ? 'selected' : ''}>${v.n} (${v.en})</option>`).join('')}</select></label>` : ''}${L().hablas ? `<label class="hab" for="hab">Así suena en${habSel('hab')}</label>` : ''}</div></section>` +
   L().units.map((u, i) => {
     const c = u.L.filter(l => P().done[l.id]).length;
     return `<section class="unit" style="background:linear-gradient(${mix(i / n)},${mix((i + 1) / n)})"><div class="wrap"><div class="info"><p>Unidad ${i + 1}, a ${(i + 1) * 10} metros</p><h2>${u.t}</h2><p>${u.goal}</p><p style="margin-top:6px">${c} de ${u.L.length} lecciones</p><button class="gd" data-guide="${i}">${ic('book')}Guía</button>${art(u.art)}</div>
     <div class="path">${u.L.map((l, j) => { const d = P().done[l.id], now = l === nx, k = now ? 'now' : d ? 'done' : ''; return `<button class="node ${k}" style="--x:${[0, 44, 22, -36, -10][(j + i) % 5]}px" data-node="${l.id}"><span>${ic(d && !now ? 'check' : l.rev ? 'cup' : 'star')}</span>${now ? octo('ok', 'oc') : ''}${esc(l.t)}</button>`; }).join('')}</div></div></section>`;
-  }).join('') + `<footer><div class="wrap">Todas las lecciones están abiertas: empieza por donde quieras. Los cursos se han creado con inteligencia artificial y todavía no los ha revisado ningún hablante nativo, así que pueden contener errores, sobre todo los de aranés y dariya. ${voice() ? '' : `${L().hablas || L().latina ? 'Los navegadores no tienen' : 'Este navegador no tiene'} voz en ${L().n.toLowerCase()}, así que los ejercicios de escucha se sustituyen por otros.`}</div></footer>`;
+  }).join('') + `<footer><div class="wrap">Todas las lecciones están abiertas: empieza por donde quieras. Los cursos se han creado con inteligencia artificial y todavía no los ha revisado ningún hablante nativo, así que pueden contener errores, sobre todo los de aranés, dariya, leonés y mirandés. ${L().vr ? 'El asturiano sigue la norma de su Academia; el leonés, las hablas occidentales, porque no tiene norma oficial, y el mirandés, su convención ortográfica. El extremeño y el cántabro son hablas emparentadas que no están en este curso. ' : ''}${voice() ? '' : `${L().hablas || L().latina || L().vr ? 'Los navegadores no tienen' : 'Este navegador no tiene'} voz en ${L().n.toLowerCase()}, así que los ejercicios de escucha se sustituyen por otros.`}</div></footer>`;
 };
 const SIB = { s: 'seseo', z: 'ceceo', d: 'distingue s y z' }, FR = 'Er beçino compra pêccao, hamón y lexe pa çu caça.';
 const vHablas = () => `<h2>Una frase en las ocho provincias</h2><p class="lead"><b>${FR}</b><br>El vecino compra pescado, jamón y leche para su casa.</p><p class="lead">Se escribe igual en todas partes y suena distinto. La h es una jota suave; ɛ, ɔ y æ son una e, una o y una a muy abiertas. Es una guía aproximada: en cada pueblo puede cambiar.</p><ul class="words">${HAB.map(h => `<li><div><b>${h.p}: ${h.z}</b><span class="pr">${esc(suena(FR, h))}</span><small>${[SIB[h.s], h.ab ? 'vocales abiertas' : 's aspirada', h.sh ? 'ch suave, como sh' : '', h.j ? 'jota suave' : 'jota fuerte'].filter(Boolean).join(', ')}</small></div></li>`).join('')}</ul>`;
-const vLetras = () => `<div class="wrap page"><h1>${L().greek ? 'El alfabeto griego' : 'Letras y sonidos'}</h1><p class="lead">${L().greek ? 'Cada letra con su sonido y una palabra de ejemplo.' : 'Lo que se escribe o suena distinto que en castellano.'}${voice() ? ' Toca una tarjeta para oír el ejemplo.' : ''}</p>${L().units[0].L.filter(l => l.let.length).map(l => `<h2>${esc(l.t)}</h2><div class="letters">${l.let.map(x => `<button data-say="${esc(x.w)}"><b>${esc(x.a)}</b>${esc(x.b)}<small>${esc(x.w)}: ${esc(x.m)}</small></button>`).join('')}</div>`).join('')}${L().hablas ? vHablas() : ''}<h2>Para tener en cuenta</h2><ul>${L().units[0].tip.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+const vPrimas = () => `<h2>La misma frase en las tres</h2><ul class="words">${[2, 5, 6].map(u => L().sents.map((s, i) => [s, i]).filter(([s]) => s.u === u)[u === 5 ? 10 : u === 6 ? 0 : 5]).map(([s, i]) => `<li><div>${Object.values(VAR).map(v => `<span style="display:block"><b>${esc(v.sents[i].a)}</b> <span class="pr" style="display:inline">${v.n}</span></span>`).join('')}<small>${esc(s.b)}</small></div></li>`).join('')}</ul>`;
+const vLetras = () => `<div class="wrap page"><h1>${L().greek ? 'El alfabeto griego' : 'Letras y sonidos'}</h1><p class="lead">${L().greek ? 'Cada letra con su sonido y una palabra de ejemplo.' : 'Lo que se escribe o suena distinto que en castellano.'}${voice() ? ' Toca una tarjeta para oír el ejemplo.' : ''}</p>${L().units[0].L.filter(l => l.let.length).map(l => `<h2>${esc(l.t)}</h2><div class="letters">${l.let.map(x => `<button data-say="${esc(x.w)}"><b>${esc(x.a)}</b>${esc(x.b)}<small>${esc(x.w)}: ${esc(x.m)}</small></button>`).join('')}</div>`).join('')}${L().hablas ? vHablas() : ''}${L().vr ? vPrimas() : ''}<h2>Para tener en cuenta</h2><ul>${L().units[0].tip.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
 let find = '', all = false;
 const wordsList = () => { const ids = new Set(learnt().map(l => l.id)), f = norm(find), W = L().words.filter(w => (all || f || ids.has(w.l)) && (!f || norm(w.A.join(' ') + ' ' + w.b).includes(f))); return W.length ? W.map(wordLi).join('') : `<li>${f ? 'No hay ninguna palabra así en el curso.' : 'Aún no has aprendido palabras. Completa una lección o mira todas las del curso.'}</li>`; };
 const vPalabras = () => { const due = Object.values(P().words).filter(w => w.d < Date.now()).length; return `<div class="wrap page"><h1>Tus palabras</h1><p class="lead">${due ? `${due} ${due === 1 ? 'palabra necesita' : 'palabras necesitan'} un repaso.` : 'Todo al día.'} La barra indica cuánto la recuerdas.</p><div class="tools"><input type="search" id="find" aria-label="Buscar palabra" placeholder="Buscar en ${L().n.toLowerCase()} o español" value="${esc(find)}"><button class="btn b2" id="allw" aria-pressed="${all}">${all ? 'Ver solo las aprendidas' : `Ver las ${L().words.length} del curso`}</button><button class="btn" data-practice>Repasar</button></div><ul class="words" id="wl">${wordsList()}</ul></div>`; };
@@ -286,7 +298,7 @@ document.addEventListener('click', ev => {
   if (d.lang) { S.lang = d.lang; P(); save(); find = ''; $('#dlg').close(); render(); scrollTo(0, 0); return; }
   if (b.id === 'lang') return langBox();
   if (b.id === 'allw') { all = !all; return render(); }
-  if (b.id === 'wipe') return box(`<h2>¿Borrar todo tu progreso?</h2><p>Se eliminan puntos, racha, lecciones y palabras de los seis idiomas. No se puede deshacer.</p><div class="row"><button class="btn" id="wipe2">Borrar todo</button><button class="btn b2" data-close>Cancelar</button></div>`);
+  if (b.id === 'wipe') return box(`<h2>¿Borrar todo tu progreso?</h2><p>Se eliminan puntos, racha, lecciones y palabras de todos los idiomas. No se puede deshacer.</p><div class="row"><button class="btn" id="wipe2">Borrar todo</button><button class="btn b2" data-close>Cancelar</button></div>`);
   if (b.id === 'wipe2') { S = { ...fresh(), free: 1, era: Date.now(), lang: S.lang }; save(); $('#dlg').close(); return render(); }
   if (!Q || Q.over) return;
   if ('quit' in d) return Q.i ? box('<h2>¿Lo dejas aquí?</h2><p>Si sales ahora, esta lección no cuenta.</p><div class="row"><button class="btn" data-close>Seguir con la lección</button><button class="btn b2" id="bye">Salir</button></div>') : quit();
@@ -309,7 +321,7 @@ document.addEventListener('input', ev => {
   if (t.id === 'typed' && Q) { if (L().greek) { const p = t.selectionStart, v = [...t.value].map(c => GK[c.toLowerCase()] || c).join(''); if (v !== t.value) { t.value = v; t.setSelectionRange(p, p); } } Q.ans = t.value; $('#go').disabled = !t.value.trim(); }
   if (t.id === 'find') { find = t.value; $('#wl').innerHTML = wordsList(); }
 });
-document.addEventListener('change', ev => { const t = ev.target, m = { 'o-inf': 'inf', 'o-sfx': 'sfx', 'o-pr': 'pr' }[t.id]; if (m) S[m] = t.checked; else if (t.id === 'goal') S.goal = +t.value; else if (t.id === 'hab') S.hab = t.value; else return; save(); const f = t.id; render(); document.getElementById(f)?.focus(); });
+document.addEventListener('change', ev => { const t = ev.target, m = { 'o-inf': 'inf', 'o-sfx': 'sfx', 'o-pr': 'pr' }[t.id]; if (m) S[m] = t.checked; else if (t.id === 'goal') S.goal = +t.value; else if (t.id === 'hab') S.hab = t.value; else if (t.id === 'vr') { S.vr = t.value; find = ''; } else return; save(); const f = t.id; render(); document.getElementById(f)?.focus(); });
 document.addEventListener('keydown', ev => {
   if (!Q || Q.over || $('#dlg').open) return;
   if (ev.key === 'Enter' && ev.target.id === 'typed' && Q.ph === 'ask') { ev.preventDefault(); if (ready(Q.q[Q.i])) check(); }
