@@ -30,7 +30,7 @@ for (const [k, L] of Object.entries(LANGS).flatMap(([k, L]) => L.vars ? Object.e
 }
 /* Asturleonés: la misma palabra en las otras variedades. La memoria de cada palabra se guarda con su forma asturiana. */
 const VAR = LANGS.al.vars;
-LANGS.al.lessons = VAR.ast.lessons;
+LANGS.al.k = 'al'; LANGS.al.lessons = VAR.ast.lessons;
 for (const v of Object.values(VAR)) { v.ix = {}; v.words.forEach((w, i) => { for (const a of w.A) v.ix[a] = i; }); }
 const primas = a => L().vr && a in L().ix ? Object.values(VAR).filter(v => v !== L()).map(v => ({ v, w: v.words[L().ix[a]] })) : [];
 const tambien = a => { const o = primas(a), d = o.filter(x => norm(x.w.a) !== norm(a)); if (!d.length) return ''; return d.length === 2 && d[0].w.a === d[1].w.a ? `En ${d.map(x => x.v.n.toLowerCase()).join(' y ')}, ${d[0].w.a}` : d.map(x => `En ${x.v.n.toLowerCase()}, ${x.w.a}`).join('. ').replace('. En', '; en'); };
