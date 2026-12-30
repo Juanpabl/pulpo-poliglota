@@ -85,7 +85,7 @@
       `gefält=gusta|mir=a mí; nosotros|dir=a ti; ti|musek=música|gär=con gusto|hu=tengo|dat=eso, esto|mengen=creo|menger=mi|meenung=opinión|averstanen=de acuerdo|hues=tienes|recht=razón`],
     arg: [
       ['Me fa goyo es «me gusta» y me fan goyo, «me gustan». También se dice me cuaca, me cuacan.', 'Creyer es «creer»: creigo, creyes, creye.', 'Per qué, separado, pregunta. Perque, junto, responde. En muchas zonas se dice por qué y porque.'], [
-      [`me fa goyo/me cuaca/me gusta=me gusta | no me fa goyo/no me cuaca/no me gusta=no me gusta | me fan goyo/me cuacan/me gustan=me gustan | te fa goyo/te cuaca/te gusta=te gusta | la musica=la música | la pelicula=la película`,
+      [`me fa goyo/me cuaca/m'agrada=me gusta | no me fa goyo/no me cuaca/no m'agrada=no me gusta | me fan goyo/me cuacan/m'agradan=me gustan | te fa goyo/te cuaca/t'agrada=te gusta | la musica=la música | la cinta=la película`,
        `Me fa goyo la musica./La musica me fa goyo./Me cuaca la musica.=Me gusta la música. | No me fa goyo lo peix./No me cuaca lo peix.=No me gusta el pescado. | Te fa goyo la pelicula?/Te cuaca la pelicula?=¿Te gusta la película? | Me fan goyo los gatos./Me cuacan los gatos.=Me gustan los gatos.`],
       [`interesant=interesante | aburriu=aburrido | divertiu=divertido | fácil=fácil | difícil=difícil | important=importante`,
        `Ye muit interesant.=Es muy interesante. | La pelicula ye aburrida.=La película es aburrida. | L'aragonés ye fácil.=El aragonés es fácil. | No ye difícil.=No es difícil.`],
