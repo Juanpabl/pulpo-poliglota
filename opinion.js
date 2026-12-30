@@ -83,6 +83,17 @@
       [`firwat?=¿por qué? | well=porque | mee=pero | och=también | ze=demasiado | dofir=por eso`,
        `Firwat gefält et dir?=¿Por qué te gusta? | Et gefält mir, well et lëschteg ass.=Me gusta porque es divertido. | Et gefält mir net, well et langweileg ass.=No me gusta porque es aburrido. | Et ass schwéier, mee et gefält mir.=Es difícil, pero me gusta.`]],
       `gefält=gusta|mir=a mí; nosotros|dir=a ti; ti|musek=música|gär=con gusto|hu=tengo|dat=eso, esto|mengen=creo|menger=mi|meenung=opinión|averstanen=de acuerdo|hues=tienes|recht=razón`],
+    arg: [
+      ['Me fa goyo es «me gusta» y me fan goyo, «me gustan». También se dice me cuaca, me cuacan.', 'Creyer es «creer»: creigo, creyes, creye.', 'Per qué, separado, pregunta. Perque, junto, responde. En muchas zonas se dice por qué y porque.'], [
+      [`me fa goyo/me cuaca/me gusta=me gusta | no me fa goyo/no me cuaca/no me gusta=no me gusta | me fan goyo/me cuacan/me gustan=me gustan | te fa goyo/te cuaca/te gusta=te gusta | la musica=la música | la pelicula=la película`,
+       `Me fa goyo la musica./La musica me fa goyo./Me cuaca la musica.=Me gusta la música. | No me fa goyo lo peix./No me cuaca lo peix.=No me gusta el pescado. | Te fa goyo la pelicula?/Te cuaca la pelicula?=¿Te gusta la película? | Me fan goyo los gatos./Me cuacan los gatos.=Me gustan los gatos.`],
+      [`interesant=interesante | aburriu=aburrido | divertiu=divertido | fácil=fácil | difícil=difícil | important=importante`,
+       `Ye muit interesant.=Es muy interesante. | La pelicula ye aburrida.=La película es aburrida. | L'aragonés ye fácil.=El aragonés es fácil. | No ye difícil.=No es difícil.`],
+      [`creigo que=creo que | en a mía opinión=en mi opinión | soi d'acuerdo=estoy de acuerdo | no soi d'acuerdo=no estoy de acuerdo | tiens razón/tienes razón=tienes razón | creigo que no=creo que no`,
+       `Creigo que ye important.=Creo que es importante. | En a mía opinión, ye fácil.=En mi opinión, es fácil. | No soi d'acuerdo con tu.=No estoy de acuerdo contigo. | Tiens razón, ye muit caro./Tienes razón, ye muit caro.=Tienes razón, es muy caro.`],
+      [`per qué?/por qué?=¿por qué? | perque/porque=porque | pero=pero | tamién=también | masiau/demasiau=demasiado | per ixo/por ixo=por eso`,
+       `Per qué te fa goyo?/Por qué te fa goyo?/Per qué te cuaca?=¿Por qué te gusta? | Me fa goyo perque ye divertiu./Me fa goyo porque ye divertiu./Me cuaca perque ye divertiu.=Me gusta porque es divertido. | No me fa goyo perque ye masiau largo./No me fa goyo porque ye masiau largo./No me cuaca perque ye masiau largo.=No me gusta porque es demasiado largo. | Ye difícil, pero me fa goyo./Ye difícil, pero me cuaca.=Es difícil, pero me gusta.`]],
+      `fa=hace|fan=hacen|goyo=gusto, alegría|cuaca=gusta|creigo=creo|que=que|opinión=opinión|aburrida=aburrida|gatos=gatos|con=con|razón=razón|d'acuerdo=de acuerdo; vale|ixo=eso|l'aragonés=el aragonés`],
     ma: [
       ['Kay3jebni es «me gusta» con palabras masculinas; con femeninas, kat3jebni. Para negar, ma- y -ch: makay3jebnich.', 'Una mujer dice mttaf9a en vez de mttafe9.', '3lach pregunta «por qué» y 7it responde «porque».'], [
       [`kay3jebni=me gusta | makay3jebnich=no me gusta | kay3jbek=te gusta | film=película | ktab=libro | musi9a=música`,
